@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saliha'ya Özel Advent Takvimi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #8b1a1a;
+            --gold: #d4af37;
+            --snow-white: #f9f9f9;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a1a;
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hero {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+                        url('IMG-20250419-WA0004.jpg') center/cover no-repeat;
+        }
+
+        .hero h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(2.5rem, 8vw, 5.5rem);
+            margin: 0;
+            color: var(--snow-white);
+            text-shadow: 0 0 25px rgba(0,0,0,0.9);
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--gold);
+            letter-spacing: 2px;
+            margin-top: 15px;
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.5);
+        }
+
+        .calendar-container {
+            padding: 60px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+        }
+
+        .box {
+            position: relative;
+            height: 250px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .box-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .box.open .box-inner {
+            transform: rotateY(-135deg);
+        }
+
+        .box-front, .box-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .box-front {
+            background: linear-gradient(135deg, #a31d1d, #6b1212);
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .box-back {
+            background: #fff;
+            color: #222;
+            transform: rotateY(180deg);
+            padding: 20px;
+            text-align: center;
+        }
+
+        .box-back p {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        #music-status {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(212, 175, 55, 0.3);
+            backdrop-filter: blur(5px);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            z-index: 100;
+            border: 1px solid var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div class="hero">
+        <h1>Aşk demek Saliha demek</h1>
+        <p>Her güne bir şakayık, her güne bir sevgi... ❤️</p>
+    </div>
+
+    <div class="calendar-container" id="calendar"></div>
+
+    <div id="music-status">🎵 Müzik çalıyor... 24. kutuda sürpriz var!</div>
+
+    <audio id="bgMusic" loop>
+        <source src="yan-benimle.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="lastMusic">
+        <source src="sakli-dusler.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const peonyEmojis = ["🌸", "🌺", "💮", "🌷", "🌹"];
+        const surprises = [
+            "Gülüşün dünyayı güzelleştiriyor.", "Seninle her anım bir masal gibi.",
+            "Dünyanın en güzel kalpli kadınına...", "Sesin ruhumun en sevdiği melodi.",
+            "İyi ki hayatımın merkezindesin.", "Seni sevmek dünyanın en güzel hissi.",
+            "Gözlerinde huzuru bulduğum tek yer.", "Her gün seninle yeniden doğuyorum.",
+            "Hayatımdaki en değerli şansım sensin.", "Kalbimin her köşesi sana ait.",
+            "Seninle geçen her saniye çok kıymetli.", "Varlığın ruhuma şifa veriyor.",
+            "Geleceğim seninle çok daha parlak.", "Sen benim en güzel mucizemsin.",
+            "Sevgin beni her gün daha iyi biri yapıyor.", "Ellerini hiç bırakmak istemiyorum.",
+            "Saliha demek, huzur demek benim için.", "Hayallerimin bile ötesindesin.",
+            "Seninle yaşlanmak tek duam.", "Dünyaya bir daha gelsem yine seni bulurum.",
+            "Kalbimin tek sahibi, başımın tacısın.", "Seni sevmekten asla yorulmayacağım.",
+            "Yüzündeki tebessüm hayat ışığım.", 
+            "Seni Çok Seviyorum Saliha! ❤️<br>(Bizim şarkımız çalıyor...)"
+        ];
+
+        const calendar = document.getElementById('calendar');
+        const bgMusic = document.getElementById('bgMusic');
+        const lastMusic = document.getElementById('lastMusic');
+
+        // Tarayıcı kısıtlaması nedeniyle ilk tıklamada Sıla'yı başlatır
+        document.body.onclick = () => {
+            if (bgMusic.paused && lastMusic.paused) {
+                bgMusic.play();
+            }
+        };
+
+        surprises.forEach((text, index) => {
+            const day = index + 1;
+            const randomPeony = peonyEmojis[Math.floor(Math.random() * peonyEmojis.length)];
+            const box = document.createElement('div');
+            box.className = 'box';
+            box.innerHTML = `
+                <div class="box-inner">
+                    <div class="box-front">${day}</div>
+                    <div class="box-back">
+                        <div style="font-size: 50px; margin-bottom: 10px;">${randomPeony}</div>
+                        <p>${text}</p>
+                    </div>
+                </div>`;
+
+            box.onclick = (e) => {
+                e.stopPropagation(); // Sayfa tıklama olayını engellemek için
+                box.classList.toggle('open');
+                
+                if (day === 24) {
+                    bgMusic.pause();
+                    lastMusic.currentTime = 0; // Baştan başlasın
+                    lastMusic.play();
+                }
+            };
+            calendar.appendChild(box);
+        });
+
+        // KAR EFEKTİ
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, snowflakes = [];
+
+        function initCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        class Snowflake {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 3 + 1;
+                this.speed = Math.random() * 1 + 0.5;
+                this.opacity = Math.random() * 0.7;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > height) this.y = -10;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            snowflakes.forEach(s => { s.update(); s.draw(); });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        for (let i = 0; i < 120; i++) snowflakes.push(new Snowflake());
+        animate();
+    </script>
+</body>
+</html>
